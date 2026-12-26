@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقديم قبائل كرافت</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:#fff;font-family:Tahoma,Arial,sans-serif;font-size:14px}
+.container{max-width:400px;margin:auto;padding:10px}
+.hero{height:220px;border-radius:14px;overflow:hidden;position:relative;background:#260909;border:1px solid #542020}
+.hero video{width:100%;height:100%;object-fit:cover}
+.hero h1{position:absolute;bottom:6px;right:8px;left:8px;margin:0;text-align:center;font-size:19px;text-shadow:0 2px 8px #000}
+.top{display:flex;justify-content:space-between;align-items:center;margin:10px 2px}
+.brand{font-size:19px;font-weight:900;color:#ff3434}
+.panel{background:#171313;border:1px solid #482323;border-radius:14px;padding:14px}
+.progress{height:6px;background:#342020;border-radius:20px;overflow:hidden;margin:8px 0 14px}
+.bar{height:100%;width:0;background:#ed2929;transition:width .3s}
+.counter{color:#ff6464;font-size:12px}
+h2{font-size:18px;margin:4px 0}
+.desc{color:#aaa;line-height:1.6;font-size:13px;margin:4px 0}
+label{display:block;margin:12px 0 6px;font-weight:bold}
+input,select,textarea{width:100%;padding:10px;background:#0c0c0c;color:#fff;border:1px solid #543030;border-radius:10px;font:16px Tahoma,Arial,sans-serif;outline:none}
+textarea{min-height:80px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:#f33}
+.buttons{display:flex;gap:8px;margin-top:16px}
+button{border:0;border-radius:10px;padding:11px 16px;font:bold 14px Tahoma,Arial,sans-serif;cursor:pointer}
+.next{background:#d92323;color:#fff;flex:1}
+.back,#music{background:#302323;color:#fff}
+#music,#vbtn{padding:7px 12px;font-size:12px}
+#vbtn{background:#302323;color:#fff}
+.vsound{margin-bottom:8px}
+#vvol{width:120px;padding:0;border:0;accent-color:#ed2929;direction:ltr}
+.error{color:#ff7777;margin-top:8px;min-height:18px}
+.hidden{display:none!important}
+.review div{padding:8px 0;border-bottom:1px solid #382626;line-height:1.6;overflow-wrap:anywhere}
+.success{text-align:center;padding:28px 10px}
+.sound{display:flex;flex-direction:column;align-items:center;gap:4px}
+#volume{width:120px;padding:0;border:0;accent-color:#ed2929;direction:ltr}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#211818;color:#fff;border:2px solid #482323;padding:10px 4px}
+.card.active{border-color:#ed2929;background:#3a1515}
+.card img{width:34px;height:34px;object-fit:contain}
+.castle{display:block;width:100%;border-radius:14px;border:1px solid #542020;margin-bottom:10px}
+.footer{text-align:center;color:#777;font-size:11px;margin:12px}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="sound vsound">
+  <button id="vbtn" type="button">🎬 شغّل صوت الفيديو</button>
+  <input id="vvol" type="range" min="0" max="100" value="80" aria-label="صوت الفيديو">
+</div>
+<div class="hero">
+  <video id="video" autoplay muted loop playsinline poster="assets/iraq-flag-poster.jpg">
+    <source src="assets/iraq-flag.mp4" type="video/mp4">
+  </video>
+  <h1>تقديم سيرفر قبائل كرافت</h1>
+</div>
+<div class="top">
+  <div class="brand">⚔ قبائل كرافت</div>
+  <div class="sound">
+    <button id="music" type="button">🔇 شغّل الموسيقى</button>
+    <input id="volume" type="range" min="0" max="100" value="50" aria-label="مستوى الصوت">
+  </div>
+</div>
+
+<img class="castle" src="assets/castle.jpg" alt="قلعة السيرفر">
+
+<div class="panel" id="formArea">
+  <div class="counter" id="counter"></div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+  <h2 id="question"></h2>
+  <p class="desc" id="description"></p>
+  <div id="fields"></div>
+  <div class="error" id="error"></div>
+  <div class="buttons">
+    <button class="back hidden" id="back">رجوع</button>
+    <button class="next" id="next">التالي</button>
+  </div>
+</div>
+
+<div class="panel hidden" id="reviewArea">
+  <h2>مراجعة الطلب</h2>
+  <p class="desc">تأكد من معلوماتك قبل الإرسال.</p>
+  <div class="review" id="review"></div>
+  <div class="buttons">
+    <button class="back" id="edit">رجوع</button>
+    <button class="next" id="send">إرسال الطلب</button>
+  </div>
+</div>
+
+<div class="panel hidden success" id="successArea">
+  <h2>🎉 وصل طلبك!</h2>
+  <p class="desc">جهّز سيفك وانتظر رد الإدارة.</p>
+</div>
+<div class="footer">KABAIL CRAFT © 2026</div>
+</div>
+
+<script>
+const tg=window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+const S=(key,label,options)=>({key,label,type:"select",options});
+const I=(key,label,placeholder,type="text")=>({key,label,placeholder,type});
+
+const questions=[
+ {title:"🎮 عرّفنا على بطلك",desc:"شنو اسمك بالعالم المكعب؟",fields:[
+  I("name","اسمك بماينكرافت","Minecraft Name")]},
+ {title:"👋 نتعرف عليك",desc:"حتى نعرف منو ويانا.",fields:[
+  I("realname","شنو اسمك الحقيقي؟","اسمك"),
+  I("age","شكد عمرك؟","مثلاً 17"),
+  I("birth","سنة ميلادك","4 أرقام")]},
+ {title:"📜 رحلتك",desc:"خبرتك وطريقة التواصل وياك.",fields:[
+  I("telegram","يوزرك بالتيليجرام","@username"),
+  S("experience","من شوكت تلعب ماينكرافت؟",["أقل من 1 سنة","1 سنة","2 سنوات","3 سنوات","4 سنوات","5 سنوات","6 سنوات","7 سنوات","أكثر من 7 سنوات"]),
+  S("activity","شكد تلعب باليوم؟",["أقل من ساعة","1-2 ساعة","3-4 ساعات","5-6 ساعات","أكثر من 6 ساعات"])]},
+ {title:"🛡 عهد القبيلة",desc:"اكتب كل قسم بإيدك داخل الفراغ.",fields:[
+  I("oath1","اكتب: والله ما أفعل اكس راي","اكتب القسم هنا"),
+  I("oath2","اكتب: والله ما أخرب","اكتب القسم هنا"),
+  I("oath3","اكتب: والله ما أسوي تدبيل","اكتب القسم هنا")]},
+ {title:"🔥 آخر خطوة",desc:"اقنعنا تكون واحد منا!",fields:[
+  {key:"reason",label:"ليش تريد تنضم لقبيلتنا؟",type:"textarea",placeholder:"اكتب السبب..."},
+  S("country","من يا دولة؟",["العراق","السعودية","الكويت","الأردن","فلسطين","سوريا","مصر","الإمارات","قطر","البحرين","عُمان","اليمن","المغرب","الجزائر","تونس","لبنان","أخرى"]),
+  {key:"source",label:"شلون تعرفت على السيرفر؟",type:"cards",options:[["تيليجرام","telegram/26A5E4"],["يوتيوب","youtube/FF0000"],["تيك توك","tiktok/FFFFFF"],["صديق"],["أخو"],["أخرى"]]}]}
+];
+
+const $=id=>document.getElementById(id);
+const data={};
+const total=questions.length;
+let step=0;
+
+function render(){
+ const q=questions[step];
+ $("counter").textContent=`المرحلة ${step+1} من ${total}`;
+ $("bar").style.width=((step+1)/total*100)+"%";
+ $("question").textContent=q.title;
+ $("description").textContent=q.desc;
+ $("fields").innerHTML="";
+ $("error").textContent="";
+ $("back").classList.toggle("hidden",step===0);
+ $("next").textContent=step===total-1?"مراجعة الطلب":"التالي";
+ q.fields.forEach(f=>{
+  const label=document.createElement("label");
+  label.textContent=f.label;
+  label.htmlFor=f.key;
+  if(f.type==="cards"){
+   const box=document.createElement("div");
+   box.id=f.key;box.className="cards";box.value=data[f.key]||"";
+   f.options.forEach(([name,icon])=>{
+    const c=document.createElement("button");
+    c.type="button";c.className="card"+(box.value===name?" active":"");
+    if(icon){
+     const img=new Image();
+     img.alt="";
+     img.onerror=()=>img.remove();
+     img.src=`https://cdn.simpleicons.org/${icon}`;
+     c.append(img);
+    }
+    c.append(Object.assign(document.createElement("small"),{textContent:name}));
+    c.onclick=()=>{
+     box.value=data[f.key]=name;
+     box.querySelectorAll(".card").forEach(x=>x.classList.toggle("active",x===c));
+    };
+    box.append(c);
+   });
+   $("fields").append(label,box);
+   return;
+  }
+  const el=document.createElement(f.type==="select"?"select":f.type==="textarea"?"textarea":"input");
+  if(f.type==="select"){
+   el.add(new Option("اختر...",""));
+   f.options.forEach(v=>el.add(new Option(v,v)));
+  }else{
+   if(f.type!=="textarea")el.type=f.type;
+   el.placeholder=f.placeholder;
+  }
+  el.id=f.key;
+  if(f.key==="reason")el.maxLength=1000;
+  if(f.key==="age"||f.key==="birth"){el.inputMode="numeric";el.maxLength=f.key==="age"?2:4}
+  if(f.key==="telegram"&&username){data.telegram="@"+username;el.readOnly=true}
+  el.value=data[f.key]||"";
+  el.oninput=()=>data[f.key]=el.value;
+  $("fields").append(label,el);
+ });
+}
+
+const oaths={oath1:"والله ما أفعل اكس راي",oath2:"والله ما أخرب",oath3:"والله ما أسوي تدبيل"};
+const clean=t=>t.replace(/[\u064B-\u0652\s.،!]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي");
+const username=new URLSearchParams(location.search).get("u")||tg?.initDataUnsafe?.user?.username||"";
+const digits=t=>t.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+function validate(){
+ for(const f of questions[step].fields){
+  let value=$(f.key).value.trim();
+  if(f.key==="age"||f.key==="birth")value=digits(value);
+  if(!value)return "يرجى إكمال جميع الحقول.";
+  if(f.key==="name"&&!/^[A-Za-z0-9_]{3,16}$/.test(value))return "اسم ماينكرافت لازم من 3 إلى 16 خانة إنكليزية.";
+  if(f.key==="age"&&(!/^\d{1,2}$/.test(value)||Number(value)<1))return "تأكد من العمر.";
+  if(f.key==="birth"){
+   if(!/^\d{4}$/.test(value))return "سنة الميلاد لازم 4 أرقام.";
+   const diff=new Date().getFullYear()-Number(value)-Number(data.age);
+   if(diff!==0&&diff!==1)return "سنة الميلاد ما تطابق العمر.";
+  }
+  if(f.key==="realname"&&(!/^[\u0621-\u065F\u0671-\u06D3 ]+$/.test(value)||value.replace(/[^\u0621-\u064A\u0671-\u06D3]|\u0640/g,"").length<4))
+   return "الاسم بالعربي فقط، أكثر من 3 حروف وبدون أرقام.";
+  if(f.key==="telegram"&&!/^@?[A-Za-z0-9_]{3,}$/.test(value))return "اكتب يوزر التيليجرام بشكل صحيح.";
+  if(f.key==="reason"&&value.length<20)return "اكتب سبب لا يقل عن 20 حرف.";
+  if(oaths[f.key]&&clean(value)!==clean(oaths[f.key]))return "اكتب القسم مثل ما مكتوب فوگ الفراغ.";
+  data[f.key]=value;
+ }
+ return "";
+}
+
+$("next").onclick=()=>{
+ const error=validate();
+ if(error){$("error").textContent=error;return}
+ if(step<total-1){step++;render()}
+ else showReview();
+};
+$("back").onclick=()=>{if(step>0){step--;render()}};
+
+function showReview(){
+ $("formArea").classList.add("hidden");
+ $("reviewArea").classList.remove("hidden");
+ $("review").innerHTML="";
+ questions.flatMap(q=>q.fields).forEach(f=>{
+  const row=document.createElement("div");
+  const b=document.createElement("b");
+  b.textContent=f.label+" ";
+  row.append(b,data[f.key]);
+  $("review").append(row);
+ });
+}
+$("edit").onclick=()=>{
+ $("reviewArea").classList.add("hidden");
+ $("formArea").classList.remove("hidden");
+ render();
+};
+$("send").onclick=()=>{
+ if(!tg){alert("افتح الموقع من زر التقديم داخل بوت تيليجرام.");return}
+ tg.sendData(JSON.stringify({type:"kabail_application",application:data}));
+ $("reviewArea").classList.add("hidden");
+ $("successArea").classList.remove("hidden");
+};
+
+/* موسيقى هادئة مولّدة بالمتصفح، بدون ملف صوت */
+let audio,master,timer,note=0,playing=false,userChose=false;
+const melody=[261.6,329.6,392,493.9,440,392,329.6,293.7,220,261.6,329.6,392,349.2,329.6,293.7,246.9];
+
+function playNote(){
+ const t=audio.currentTime;
+ const freqs=[melody[note%melody.length]];
+ if(note%4===0)freqs.push(freqs[0]/2);
+ freqs.forEach(freq=>{
+  const o=audio.createOscillator(),g=audio.createGain();
+  o.type="sine";o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(.12,t+.1);
+  g.gain.exponentialRampToValueAtTime(.001,t+2.2);
+  o.connect(g).connect(master);
+  o.start(t);o.stop(t+2.3);
+ });
+ note++;
+}
+function setVolume(){if(master)master.gain.value=$("volume").value/100}
+$("volume").oninput=setVolume;
+function setMusic(on){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)return;
+ if(!audio){
+  audio=new AC();
+  master=audio.createGain();
+  master.connect(audio.destination);
+  setVolume();
+ }
+ clearInterval(timer);
+ playing=on;
+ if(on){audio.resume();playNote();timer=setInterval(playNote,750)}
+ else audio.suspend();
+ $("music").textContent=on?"🔊 طفّي الموسيقى":"🔇 شغّل الموسيقى";
+}
+const video=$("video");
+let resumeMusic=false;
+function videoSound(on){
+ if(on){
+  resumeMusic=playing||!userChose;
+  userChose=true;
+  if(playing)setMusic(false);
+  video.currentTime=0;
+  video.volume=$("vvol").value/100;
+ }
+ video.muted=!on;
+ video.loop=!on;
+ video.play().catch(()=>{});
+ $("vbtn").textContent=on?"🔇 طفّي صوت الفيديو":"🎬 شغّل صوت الفيديو";
+ if(!on&&resumeMusic){resumeMusic=false;setMusic(true)}
+}
+$("vbtn").onclick=()=>videoSound(video.muted);
+$("vvol").oninput=()=>video.volume=$("vvol").value/100;
+video.onended=()=>videoSound(false);
+$("music").onclick=()=>{
+ userChose=true;
+ if(!video.muted){resumeMusic=false;videoSound(false);setMusic(true)}
+ else setMusic(!playing);
+};
+/* المتصفح يمنع التشغيل التلقائي، فتبدأ مع أول ضغطة */
+document.addEventListener("click",e=>{
+ if(!userChose&&!e.target.closest(".sound")){userChose=true;setMusic(true)}
+});
+
+render();
+</script>
+</body>
+</html>
